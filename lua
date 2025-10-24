@@ -306,50 +306,40 @@ TabTeleport:Toggle({
     end
 })
 
--- ========================== FRAM TAB ==========================
+-- ========================== FRAM TAB (Toggle + มุดลงดิน) ==========================
 local TabFram = Window:Tab({Title = "Fram", Icon = "flash"})
 TabFram:Section({Title = "Auto Fram"})
 
 local AutoFramActive = false
 
-TabFram:Button({
+local function getRandomOffset()
+    local x = math.random(-5,5)
+    local y = 0
+    local z = math.random(-5,5)
+    return Vector3.new(x, y, z)
+end
+
+TabFram:Toggle({
     Title = "Auto Fram",
-    Desc = "วาปไปหาผู้เล่นแบบสุ่มเป็นเวลา 5 นาที",
-    Callback = function()
-        if AutoFramActive then
-            return Window:Notify({Title = "Auto Fram", Desc = "กำลังทำงานอยู่แล้ว!", Time = 2})
-        end
-
-        AutoFramActive = true
-        Window:Notify({Title = "Auto Fram", Desc = "เริ่ม Auto Fram!", Time = 2})
-
-        local startTime = tick()
-        local duration = 300 -- 5 นาทีเป็นวินาที
-
-        local function getRandomPlayer()
-            local list = {}
-            for _, p in pairs(Players:GetPlayers()) do
-                if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
-                    table.insert(list, p)
+    Desc = "มุดลงดิน + ขยับตัวแบบสุ่มจนกว่าจะปิด",
+    Value = false,
+    Callback = function(state)
+        AutoFramActive = state
+        if state then
+            Window:Notify({Title = "Auto Fram", Desc = "เริ่ม Auto Fram!", Time = 2})
+            spawn(function()
+                while AutoFramActive do
+                    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                        local root = LocalPlayer.Character.HumanoidRootPart
+                        local targetPos = root.Position - Vector3.new(0,5,0) + getRandomOffset()
+                        root.CFrame = CFrame.new(targetPos)
+                    end
+                    task.wait(0.2)
                 end
-            end
-            if #list > 0 then
-                return list[math.random(1, #list)]
-            end
-            return nil
+            end)
+        else
+            Window:Notify({Title = "Auto Fram", Desc = "หยุด Auto Fram!", Time = 2})
         end
-
-        spawn(function()
-            while AutoFramActive and (tick() - startTime) < duration do
-                local target = getRandomPlayer()
-                if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
-                    LocalPlayer.Character:MoveTo(target.Character.HumanoidRootPart.Position + Vector3.new(0,3,0))
-                end
-                task.wait(1)
-            end
-            AutoFramActive = false
-            Window:Notify({Title = "Auto Fram", Desc = "จบการทำงาน 5 นาที ✅", Time = 3})
-        end)
     end
 })
 
